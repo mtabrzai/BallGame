@@ -43,10 +43,11 @@
   resize();
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function px(roomP) { return PADDLE_W / 2 + roomP * (W - PADDLE_W); }
+  function pw() { return st.pw || PADDLE_W; }
+  function px(roomP) { const w = pw(); return w / 2 + roomP * (W - w); }
 
   // ----- state -----
-  let st = { st: 'lobby', sc: 0, cb: 0, lv: 3, b: null, p: 0.5, cd: 0, best: 0 };
+  let st = { st: 'lobby', sc: 0, cb: 0, lv: 3, lvl: 1, pw: PADDLE_W, b: null, p: 0.5, cd: 0, best: 0 };
   let cur = { bx: W / 2, by: H * 0.4, p: 0.5 };
   let trail = [];
   const particles = [];
@@ -179,6 +180,9 @@
       beep(240, 0.6, 'sawtooth', 0.15, -190);
     } else if (m.k === 'start') {
       beep(440, 0.12, 'square', 0.12, 240);
+    } else if (m.k === 'level') {
+      popup(W / 2, H / 2 - 180, 'LEVEL ' + m.lvl, '#22d3ee');
+      beep(520, 0.16, 'square', 0.14, 260);
     }
   }
 
@@ -250,7 +254,7 @@
     const { s, ox, oy } = view;
     const cx = ox + px(cur.p) * s;
     const cy = oy + PADDLE_Y * s;
-    const w = PADDLE_W * s;
+    const w = pw() * s;
     const h = PADDLE_H * s * (1 - 0.4 * squash);
     ctx.save();
     ctx.shadowBlur = 34 * s;
@@ -346,7 +350,7 @@
     ctx.fillStyle = '#67e8f9';
     ctx.font = `700 ${30 * s}px system-ui, sans-serif`;
     ctx.globalAlpha = 0.9;
-    ctx.fillText('ROOM  ' + roomCode, ox + W * s / 2, oy + 52 * s);
+    ctx.fillText('ROOM  ' + roomCode + '    LEVEL ' + (st.lvl || 1), ox + W * s / 2, oy + 52 * s);
     ctx.textAlign = 'left';
     ctx.font = `800 ${64 * s}px system-ui, sans-serif`;
     ctx.shadowBlur = 18 * s;

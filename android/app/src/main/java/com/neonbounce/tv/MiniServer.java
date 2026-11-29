@@ -58,13 +58,19 @@ public class MiniServer {
 
     private static final int W = 1920;
     private static final int H = 1080;
-    private static final int PADDLE_W = 280;
     private static final int PADDLE_H = 28;
     private static final int PADDLE_Y = H - 100;
     private static final int BALL_R = 16;
     private static final long TICK_MS = 1000 / 60;
     private static final long ROOM_TTL_MS = 5 * 60 * 1000;
     private static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+    // Difficulty levels: level 1 = big paddle + slow ball; higher levels shrink
+    // the paddle and speed the ball up. Level up every LEVEL_UP_EVERY hits.
+    private static final int[][] LEVELS = {
+        {350, 540}, {280, 640}, {224, 740}, {182, 850}, {140, 980},
+    };
+    private static final int LEVEL_UP_EVERY = 5;
 
     private static final Map<String, String> MIME = new LinkedHashMap<>();
     static {
@@ -461,6 +467,8 @@ public class MiniServer {
         int score;
         int combo;
         int lives = 3;
+        int level = 1;
+        int hits;
         String status = "lobby";
         double countdown;
         int best;
@@ -475,8 +483,17 @@ public class MiniServer {
         return v < a ? a : v > b ? b : v;
     }
 
+    private static int[] levelCfg(Room room) {
+        return LEVELS[Math.min(room.level, LEVELS.length) - 1];
+    }
+
+    private static int paddleW(Room room) {
+        return levelCfg(room)[0];
+    }
+
     private static double paddleX(Room room) {
-        return PADDLE_W / 2.0 + room.paddle * (W - PADDLE_W);
+        double pw = paddleW(room);
+        return pw / 2.0 + room.paddle * (W - pw);
     }
 
     private Room createRoom(String code) {
@@ -499,17 +516,20 @@ public class MiniServer {
         room.score = 0;
         room.combo = 0;
         room.lives = 3;
+        room.level = 1;
+        room.hits = 0;
         room.status = "serve";
         room.countdown = 1.4;
         room.ball = new Ball();
         room.ball.x = paddleX(room);
         room.ball.y = PADDLE_Y - BALL_R - 2;
         sendEvent(room, "start", 0, 0, 0, 0);
+        sendEvent(room, "level", 0, 0, 1, 0);
     }
 
     private void launch(Room room) {
         double angle = -Math.PI / 2 + (Math.random() * 1.0 - 0.5);
-        double speed = 560;
+        double speed = levelCfg(room)[1];
         room.ball.vx = Math.cos(angle) * speed;
         room.ball.vy = Math.sin(angle) * speed;
         room.status = "play";
@@ -547,9 +567,10 @@ public class MiniServer {
         }
 
         double px = paddleX(room);
+        double pw = paddleW(room);
         if (b.vy > 0 && b.y + BALL_R >= PADDLE_Y && b.y - BALL_R <= PADDLE_Y + PADDLE_H
-                && Math.abs(b.x - px) <= PADDLE_W / 2.0 + BALL_R) {
-            double off = clamp((b.x - px) / (PADDLE_W / 2.0), -1, 1);
+                && Math.abs(b.x - px) <= pw / 2.0 + BALL_R) {
+            double off = clamp((b.x - px) / (pw / 2.0), -1, 1);
             double speed = Math.min(Math.hypot(b.vx, b.vy) * 1.055, 1700);
             double angle = -Math.PI / 2 + off * (Math.PI / 3);
             b.vx = Math.cos(angle) * speed;
@@ -559,6 +580,12 @@ public class MiniServer {
             int pts = 10 * room.combo;
             room.score += pts;
             sendEvent(room, "paddle", b.x, b.y, room.combo, pts);
+            room.hits += 1;
+            int newLevel = Math.min(1 + room.hits / LEVEL_UP_EVERY, LEVELS.length);
+            if (newLevel != room.level) {
+                room.level = newLevel;
+                sendEvent(room, "level", 0, 0, newLevel, 0);
+            }
         }
 
         if (b.y - BALL_R > H) {
@@ -583,7 +610,8 @@ public class MiniServer {
     private String stateMsg(Room r) {
         String b = r.ball == null ? "null" : "[" + Math.round(r.ball.x) + "," + Math.round(r.ball.y) + "]";
         return "{\"t\":\"s\",\"st\":\"" + r.status + "\",\"sc\":" + r.score + ",\"cb\":" + r.combo
-                + ",\"lv\":" + r.lives + ",\"b\":" + b + ",\"p\":" + fmt(r.paddle, 4)
+                + ",\"lv\":" + r.lives + ",\"lvl\":" + r.level + ",\"pw\":" + paddleW(r)
+                + ",\"b\":" + b + ",\"p\":" + fmt(r.paddle, 4)
                 + ",\"cd\":" + fmt(r.countdown, 2) + ",\"best\":" + r.best + "}";
     }
 
@@ -607,6 +635,8 @@ public class MiniServer {
               .append(",\"cb\":").append(a).append(",\"pts\":").append(b);
         } else if (k.equals("over")) {
             sb.append(",\"score\":").append((int) x).append(",\"best\":").append((int) y);
+        } else if (k.equals("level")) {
+            sb.append(",\"lvl\":").append(a);
         }
         sb.append("}");
         sendTo(room, sb.toString());

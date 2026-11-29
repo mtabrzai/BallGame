@@ -160,6 +160,7 @@ body.remote {
 }
 
 #hud .room { color: #94a3b8; font-size: 14px; letter-spacing: 0.25em; }
+#hud .lvl { font-size: 22px; color: var(--magenta); text-shadow: 0 0 12px rgba(232, 121, 249, 0.6); }
 #hud .score { font-size: 40px; color: var(--cyan); text-shadow: 0 0 14px rgba(34, 211, 238, 0.6); }
 #hud .lives { font-size: 22px; color: #fb7185; letter-spacing: 0.1em; }
 

@@ -16,6 +16,7 @@
   const startBtn = $('start-btn');
   const tiltBtn = $('tilt-btn');
   const rRoom = $('r-room');
+  const rLvl = $('r-lvl');
   const rScore = $('r-score');
   const rLives = $('r-lives');
   const comboLine = $('combo-line');
@@ -80,6 +81,7 @@
     } else if (m.t === 's') {
       st = m;
       rScore.textContent = String(m.sc);
+      rLvl.textContent = 'L' + (m.lvl || 1);
       rLives.textContent = '♥'.repeat(Math.max(m.lv, 0)) || '—';
       comboLine.textContent = m.cb > 1 ? `COMBO x${m.cb}` : '';
       if (m.st === 'lobby') remoteStatus.textContent = 'Connected! Press START to play.';

@@ -17,13 +17,23 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // Virtual playfield. Clients scale this to any screen size.
 const W = 1920;
 const H = 1080;
-const PADDLE_W = 280;
 const PADDLE_H = 28;
 const PADDLE_Y = H - 100;
 const BALL_R = 16;
 const TICK_MS = 1000 / 60;
 const ROOM_TTL_MS = 5 * 60 * 1000;
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+// Difficulty levels: level 1 has a big paddle and a slow ball; each higher
+// level shrinks the paddle and speeds the ball up. Level up every 5 hits.
+const LEVELS = [
+  { paddleW: 350, baseSpeed: 540 },
+  { paddleW: 280, baseSpeed: 640 },
+  { paddleW: 224, baseSpeed: 740 },
+  { paddleW: 182, baseSpeed: 850 },
+  { paddleW: 140, baseSpeed: 980 },
+];
+const LEVEL_UP_EVERY = 5;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -72,8 +82,17 @@ function clamp(v, a, b) {
 
 const rooms = new Map();
 
+function levelCfg(room) {
+  return LEVELS[Math.min(room.level, LEVELS.length) - 1];
+}
+
+function paddleW(room) {
+  return levelCfg(room).paddleW;
+}
+
 function paddleX(room) {
-  return PADDLE_W / 2 + room.paddle * (W - PADDLE_W);
+  const pw = paddleW(room);
+  return pw / 2 + room.paddle * (W - pw);
 }
 
 function createRoom(code) {
@@ -92,6 +111,8 @@ function createRoom(code) {
     score: 0,
     combo: 0,
     lives: 3,
+    level: 1,
+    hits: 0,
     status: 'lobby',
     countdown: 0,
     best: 0,
@@ -105,15 +126,18 @@ function startGame(room) {
   room.score = 0;
   room.combo = 0;
   room.lives = 3;
+  room.level = 1;
+  room.hits = 0;
   room.status = 'serve';
   room.countdown = 1.4;
   room.ball = { x: paddleX(room), y: PADDLE_Y - BALL_R - 2, vx: 0, vy: 0 };
   sendEvent(room, 'start');
+  sendEvent(room, 'level', { lvl: 1 });
 }
 
 function launch(room) {
   const angle = -Math.PI / 2 + (Math.random() * 1.0 - 0.5);
-  const speed = 560;
+  const speed = levelCfg(room).baseSpeed;
   room.ball.vx = Math.cos(angle) * speed;
   room.ball.vy = Math.sin(angle) * speed;
   room.status = 'play';
@@ -151,13 +175,14 @@ function step(room, dt) {
   }
 
   const px = paddleX(room);
+  const pw = paddleW(room);
   if (
     b.vy > 0 &&
     b.y + BALL_R >= PADDLE_Y &&
     b.y - BALL_R <= PADDLE_Y + PADDLE_H &&
-    Math.abs(b.x - px) <= PADDLE_W / 2 + BALL_R
+    Math.abs(b.x - px) <= pw / 2 + BALL_R
   ) {
-    const off = clamp((b.x - px) / (PADDLE_W / 2), -1, 1);
+    const off = clamp((b.x - px) / (pw / 2), -1, 1);
     const speed = Math.min(Math.hypot(b.vx, b.vy) * 1.055, 1700);
     const angle = -Math.PI / 2 + off * (Math.PI / 3);
     b.vx = Math.cos(angle) * speed;
@@ -167,6 +192,12 @@ function step(room, dt) {
     const pts = 10 * room.combo;
     room.score += pts;
     sendEvent(room, 'paddle', { x: b.x, y: b.y, cb: room.combo, pts });
+    room.hits += 1;
+    const newLevel = Math.min(1 + Math.floor(room.hits / LEVEL_UP_EVERY), LEVELS.length);
+    if (newLevel !== room.level) {
+      room.level = newLevel;
+      sendEvent(room, 'level', { lvl: newLevel });
+    }
   }
 
   if (b.y - BALL_R > H) {
@@ -193,6 +224,8 @@ function stateMsg(room) {
     sc: room.score,
     cb: room.combo,
     lv: room.lives,
+    lvl: room.level,
+    pw: paddleW(room),
     b: room.ball ? [Math.round(room.ball.x), Math.round(room.ball.y)] : null,
     p: Number(room.paddle.toFixed(4)),
     cd: Number(room.countdown.toFixed(2)),
