@@ -15,6 +15,8 @@
   const paddleInd = $('paddle-ind');
   const startBtn = $('start-btn');
   const tiltBtn = $('tilt-btn');
+  const leftBtn = $('left-btn');
+  const rightBtn = $('right-btn');
   const rRoom = $('r-room');
   const rLvl = $('r-lvl');
   const rScore = $('r-score');
@@ -121,6 +123,32 @@
   } else {
     codeInput.focus();
   }
+
+  // ----- hold left/right buttons (and arrow keys) to move the plate -----
+  let leftHeld = false;
+  let rightHeld = false;
+  const HOLD_SPEED = 1.8; // full left<->right sweep in ~0.55 s while held
+  setInterval(() => {
+    const dir = (rightHeld ? 1 : 0) - (leftHeld ? 1 : 0);
+    if (dir !== 0) sendInput(myX + dir * HOLD_SPEED / 60, false);
+  }, 16);
+  function bindHold(btn, set) {
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
+    btn.addEventListener('pointerup', () => set(false));
+    btn.addEventListener('pointercancel', () => set(false));
+    btn.addEventListener('pointerleave', () => set(false));
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  bindHold(leftBtn, (v) => { leftHeld = v; });
+  bindHold(rightBtn, (v) => { rightHeld = v; });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') leftHeld = true;
+    else if (e.key === 'ArrowRight') rightHeld = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft') leftHeld = false;
+    else if (e.key === 'ArrowRight') rightHeld = false;
+  });
 
   // ----- drag control -----
   function moveFromEvent(e) {
