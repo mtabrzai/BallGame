@@ -609,9 +609,10 @@ public class MiniServer {
 
     private String stateMsg(Room r) {
         String b = r.ball == null ? "null" : "[" + Math.round(r.ball.x) + "," + Math.round(r.ball.y) + "]";
+        String bv = r.ball == null ? "null" : "[" + Math.round(r.ball.vx) + "," + Math.round(r.ball.vy) + "]";
         return "{\"t\":\"s\",\"st\":\"" + r.status + "\",\"sc\":" + r.score + ",\"cb\":" + r.combo
                 + ",\"lv\":" + r.lives + ",\"lvl\":" + r.level + ",\"pw\":" + paddleW(r)
-                + ",\"b\":" + b + ",\"p\":" + fmt(r.paddle, 4)
+                + ",\"b\":" + b + ",\"bv\":" + bv + ",\"p\":" + fmt(r.paddle, 4)
                 + ",\"cd\":" + fmt(r.countdown, 2) + ",\"best\":" + r.best + "}";
     }
 

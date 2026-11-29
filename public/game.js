@@ -47,7 +47,7 @@
   function px(roomP) { const w = pw(); return w / 2 + roomP * (W - w); }
 
   // ----- state -----
-  let st = { st: 'lobby', sc: 0, cb: 0, lv: 3, lvl: 1, pw: PADDLE_W, b: null, p: 0.5, cd: 0, best: 0 };
+  let st = { st: 'lobby', sc: 0, cb: 0, lv: 3, lvl: 1, pw: PADDLE_W, b: null, bv: null, p: 0.5, cd: 0, best: 0 };
   let cur = { bx: W / 2, by: H * 0.4, p: 0.5 };
   let trail = [];
   const particles = [];
@@ -165,25 +165,74 @@
       shake = Math.min(shake + 2, 6);
       squash = 1;
       popup(x, PADDLE_Y - 70, `+${m.pts}`, `hsl(${hue} 100% 70%)`);
-      beep(280 + Math.min(m.cb || 1, 24) * 28, 0.09, 'square', 0.12, 140);
+      beep(280 + Math.min(m.cb || 1, 24) * 28, 0.12, 'square', 0.22, 140);
       if (navigator.vibrate) { /* TV: no-op */ }
     } else if (m.k === 'wall' || m.k === 'top') {
       burst(x, y, 12, '#67e8f9');
       shake = Math.min(shake + 1, 4);
-      beep(196, 0.06, 'triangle', 0.1, -50);
+      beep(170 + Math.random() * 60, 0.07, 'triangle', 0.18, -50);
     } else if (m.k === 'life') {
       flash = 0.55;
       shake = 8;
       popup(W / 2, H / 2 - 100, 'MISS!', '#fb7185');
-      beep(130, 0.4, 'sawtooth', 0.16, -80);
+      beep(130, 0.4, 'sawtooth', 0.24, -80);
     } else if (m.k === 'over') {
-      beep(240, 0.6, 'sawtooth', 0.15, -190);
+      beep(240, 0.6, 'sawtooth', 0.2, -190);
     } else if (m.k === 'start') {
-      beep(440, 0.12, 'square', 0.12, 240);
+      audio();
+      beep(440, 0.12, 'square', 0.18, 240);
     } else if (m.k === 'level') {
       popup(W / 2, H / 2 - 180, 'LEVEL ' + m.lvl, '#22d3ee');
-      beep(520, 0.16, 'square', 0.14, 260);
+      beep(520, 0.16, 'square', 0.2, 260);
     }
+  }
+
+  // ----- landing predictor (early levels): where the ball will pitch -----
+  function predictedLandingX() {
+    if (!st.b || !st.bv) return null;
+    let x = st.b[0], y = st.b[1];
+    let vx = st.bv[0], vy = st.bv[1];
+    if (vy <= 0) return null;
+    const dt = 1 / 60;
+    for (let i = 0; i < 4000; i++) {
+      x += vx * dt;
+      y += vy * dt;
+      if (x - BALL_R < 0) { x = BALL_R; vx = Math.abs(vx); }
+      if (x + BALL_R > W) { x = W - BALL_R; vx = -Math.abs(vx); }
+      if (y - BALL_R < 0) { y = BALL_R; vy = Math.abs(vy); }
+      if (y + BALL_R >= PADDLE_Y) return x;
+    }
+    return null;
+  }
+
+  function drawLandingMarker(t) {
+    if (st.st !== 'play' || (st.lvl || 1) > 2) return;
+    const x = predictedLandingX();
+    if (x == null) return;
+    const { s, ox, oy } = view;
+    const pulse = 0.55 + 0.45 * Math.sin(t * 10);
+    const mx = ox + x * s;
+    const my = oy + PADDLE_Y * s;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.fillStyle = '#fbbf24';
+    ctx.shadowBlur = 18 * s;
+    ctx.shadowColor = '#fbbf24';
+    ctx.lineWidth = 4 * s;
+    ctx.setLineDash([10 * s, 10 * s]);
+    ctx.beginPath();
+    ctx.moveTo(mx, my - 170 * s);
+    ctx.lineTo(mx, my - 4 * s);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(mx, my + 16 * s);
+    ctx.lineTo(mx - 17 * s, my - 12 * s);
+    ctx.lineTo(mx + 17 * s, my - 12 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   // ----- keyboard (Fire TV remote D-pad / testing) -----
@@ -511,6 +560,7 @@
     drawWalls();
     drawParticles(dt);
     drawBall();
+    drawLandingMarker(t);
     if (st.st !== 'lobby') drawPaddle();
     drawPopups(dt);
     ctx.restore();

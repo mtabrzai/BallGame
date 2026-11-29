@@ -227,6 +227,7 @@ function stateMsg(room) {
     lvl: room.level,
     pw: paddleW(room),
     b: room.ball ? [Math.round(room.ball.x), Math.round(room.ball.y)] : null,
+    bv: room.ball ? [Math.round(room.ball.vx), Math.round(room.ball.vy)] : null,
     p: Number(room.paddle.toFixed(4)),
     cd: Number(room.countdown.toFixed(2)),
     best: room.best,
