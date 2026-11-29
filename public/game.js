@@ -94,9 +94,10 @@
   // ----- websocket -----
   let ws = null;
   function setStatus(text) {
-    if (!text) { statusEl.hidden = true; return; }
+    if (!text) { statusEl.hidden = true; statusEl.style.display = 'none'; return; }
     statusEl.textContent = text;
     statusEl.hidden = false;
+    statusEl.style.display = 'flex';
   }
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';

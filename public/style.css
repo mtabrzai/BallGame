@@ -7,6 +7,10 @@
 
 * { box-sizing: border-box; }
 
+/* the hidden attribute must always win over class-based display rules
+   (e.g. #status uses display:flex and would otherwise cover the screen) */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -25,7 +29,10 @@ body.tv canvas#game {
 
 #status {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,7 +48,7 @@ body.tv canvas#game {
 /* ---------- mobile remote ---------- */
 
 body.remote {
-  height: 100dvh;
+  height: 100vh;
   touch-action: none;
   overscroll-behavior: none;
   user-select: none;
@@ -61,13 +68,16 @@ body.remote {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
   padding: 24px;
 }
+
+/* margin fallback for engines without flex gap */
+.screen > * + * { margin-top: 18px; }
 
 .screen[hidden] { display: none; }
 
 .logo {
+  font-size: 9vw;
   font-size: clamp(40px, 9vw, 64px);
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -202,10 +212,11 @@ body.remote {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   align-items: center;
   padding-bottom: 10px;
 }
+
+.controls > * + * { margin-top: 12px; }
 
 .hint {
   margin: 0;
