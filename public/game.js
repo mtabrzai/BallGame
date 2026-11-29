@@ -47,8 +47,8 @@
   function px(roomP) { const w = pw(); return w / 2 + roomP * (W - w); }
 
   // ----- state -----
-  let st = { st: 'lobby', sc: 0, cb: 0, lv: 3, lvl: 1, pw: PADDLE_W, b: null, bv: null, p: 0.5, cd: 0, best: 0 };
-  let cur = { bx: W / 2, by: H * 0.4, p: 0.5 };
+  let st = { st: 'lobby', sc: 0, cb: 0, lv: 3, lvl: 1, pw: PADDLE_W, mode: 1, b: null, bv: null, p: 0.5, p1: 0.5, p2: 0.5, sc2: 0, lv2: 3, win: 0, cd: 0, best: 0 };
+  let cur = { bx: W / 2, by: H * 0.4, p: 0.5, p1: 0.5, p2: 0.5 };
   let trail = [];
   const particles = [];
   const popups = [];
@@ -177,6 +177,7 @@
       popup(W / 2, H / 2 - 100, 'MISS!', '#fb7185');
       beep(130, 0.4, 'sawtooth', 0.24, -80);
     } else if (m.k === 'over') {
+      if (typeof m.win === 'number') st.win = m.win;
       beep(240, 0.6, 'sawtooth', 0.2, -190);
     } else if (m.k === 'start') {
       audio();
@@ -277,9 +278,15 @@
     ctx.restore();
   }
 
+  function paddleYv(p) {
+    const ph = pw();
+    return ph / 2 + p * (H - ph);
+  }
+
   function drawWalls() {
     const { s, ox, oy } = view;
     const x0 = ox, y0 = oy, x1 = ox + W * s, y1 = oy + H * s;
+    const twoP = st.mode === 2;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.shadowBlur = 26 * s;
@@ -291,12 +298,43 @@
     ctx.strokeStyle = grad;
     ctx.shadowColor = '#22d3ee';
     ctx.beginPath();
-    ctx.moveTo(x0, y1);
-    ctx.lineTo(x0, y0);
-    ctx.lineTo(x1, y0);
-    ctx.lineTo(x1, y1);
+    if (twoP) {
+      // 2-player: top and bottom are walls, left/right are the players' goals
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x0, y1);
+      ctx.closePath();
+    } else {
+      ctx.moveTo(x0, y1);
+      ctx.lineTo(x0, y0);
+      ctx.lineTo(x1, y0);
+      ctx.lineTo(x1, y1);
+    }
     ctx.stroke();
     ctx.restore();
+  }
+
+  function drawSidePaddles() {
+    const { s, ox, oy } = view;
+    const ph = pw() * s;
+    const t = 28 * s;
+    const drawOne = (p, cx, color) => {
+      const cy = oy + paddleYv(p) * s;
+      ctx.save();
+      ctx.shadowBlur = 30 * s;
+      ctx.shadowColor = color;
+      const g = ctx.createLinearGradient(0, cy - ph / 2, 0, cy + ph / 2);
+      g.addColorStop(0, '#f0abfc');
+      g.addColorStop(0.5, color);
+      g.addColorStop(1, '#67e8f9');
+      ctx.fillStyle = g;
+      rr(cx - t / 2, cy - ph / 2, t, ph, t / 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawOne(cur.p1, ox + 14 * s, '#22d3ee');
+    drawOne(cur.p2, ox + (W - 14) * s, '#e879f9');
   }
 
   function drawPaddle() {
@@ -394,36 +432,70 @@
 
   function drawHud() {
     const { s, ox, oy } = view;
+    const twoP = st.mode === 2;
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = '#67e8f9';
     ctx.font = `700 ${30 * s}px system-ui, sans-serif`;
     ctx.globalAlpha = 0.9;
-    ctx.fillText('ROOM  ' + roomCode + '    LEVEL ' + (st.lvl || 1), ox + W * s / 2, oy + 52 * s);
-    ctx.textAlign = 'left';
-    ctx.font = `800 ${64 * s}px system-ui, sans-serif`;
-    ctx.shadowBlur = 18 * s;
-    ctx.shadowColor = '#22d3ee';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(String(st.sc), ox + 40 * s, oy + 110 * s);
-    ctx.font = `600 ${26 * s}px system-ui, sans-serif`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.shadowBlur = 0;
-    ctx.fillText('SCORE' + (st.best ? `   ·   BEST ${st.best}` : ''), ox + 42 * s, oy + 142 * s);
-    if (st.cb > 1) {
-      ctx.textAlign = 'center';
-      ctx.font = `900 ${44 * s}px system-ui, sans-serif`;
-      ctx.fillStyle = '#e879f9';
+    ctx.fillText('ROOM  ' + roomCode + '    LEVEL ' + (st.lvl || 1) + (twoP ? '    2 PLAYERS' : ''), ox + W * s / 2, oy + 52 * s);
+    if (twoP) {
+      ctx.textAlign = 'left';
+      ctx.font = `800 ${56 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 16 * s;
+      ctx.shadowColor = '#22d3ee';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(String(st.sc), ox + 40 * s, oy + 110 * s);
+      ctx.font = `600 ${24 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillText('P1 · LEFT', ox + 42 * s, oy + 140 * s);
+      ctx.font = `${40 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 12 * s;
+      ctx.shadowColor = '#fb7185';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('♥'.repeat(Math.max(st.lv, 0)), ox + 42 * s, oy + 190 * s);
+      ctx.textAlign = 'right';
+      ctx.font = `800 ${56 * s}px system-ui, sans-serif`;
       ctx.shadowBlur = 16 * s;
       ctx.shadowColor = '#e879f9';
-      ctx.fillText(`COMBO x${st.cb}`, ox + W * s / 2, oy + 190 * s);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(String(st.sc2), ox + W * s - 40 * s, oy + 110 * s);
+      ctx.font = `600 ${24 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#e879f9';
+      ctx.fillText('P2 · RIGHT', ox + W * s - 42 * s, oy + 140 * s);
+      ctx.font = `${40 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 12 * s;
+      ctx.shadowColor = '#fb7185';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('♥'.repeat(Math.max(st.lv2, 0)), ox + W * s - 42 * s, oy + 190 * s);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.font = `800 ${64 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 18 * s;
+      ctx.shadowColor = '#22d3ee';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(String(st.sc), ox + 40 * s, oy + 110 * s);
+      ctx.font = `600 ${26 * s}px system-ui, sans-serif`;
+      ctx.fillStyle = '#94a3b8';
+      ctx.shadowBlur = 0;
+      ctx.fillText('SCORE' + (st.best ? `   ·   BEST ${st.best}` : ''), ox + 42 * s, oy + 142 * s);
+      if (st.cb > 1) {
+        ctx.textAlign = 'center';
+        ctx.font = `900 ${44 * s}px system-ui, sans-serif`;
+        ctx.fillStyle = '#e879f9';
+        ctx.shadowBlur = 16 * s;
+        ctx.shadowColor = '#e879f9';
+        ctx.fillText(`COMBO x${st.cb}`, ox + W * s / 2, oy + 190 * s);
+      }
+      ctx.textAlign = 'right';
+      ctx.font = `${46 * s}px system-ui, sans-serif`;
+      ctx.shadowBlur = 14 * s;
+      ctx.shadowColor = '#fb7185';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('♥'.repeat(Math.max(st.lv, 0)), ox + W * s - 40 * s, oy + 104 * s);
     }
-    ctx.textAlign = 'right';
-    ctx.font = `${46 * s}px system-ui, sans-serif`;
-    ctx.shadowBlur = 14 * s;
-    ctx.shadowColor = '#fb7185';
-    ctx.fillStyle = '#fb7185';
-    ctx.fillText('♥'.repeat(Math.max(st.lv, 0)), ox + W * s - 40 * s, oy + 104 * s);
     ctx.restore();
   }
 
@@ -499,7 +571,8 @@
     ctx.font = `600 ${30 * s}px system-ui, sans-serif`;
     ctx.fillStyle = '#64748b';
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
-    ctx.fillText('Press START on your phone to play  ·  NEW CODE (bottom right) for a fresh code', cx, oy + (y0 + bh + 132) * s);
+    ctx.fillText(`Mode: ${st.mode === 2 ? '2 PLAYERS — P1 left, P2 right (change on the phone)' : '1 PLAYER (change on the phone)'}`, cx, oy + (y0 + bh + 124) * s);
+    ctx.fillText('Press START on your phone to play  ·  NEW CODE (bottom right) for a fresh code', cx, oy + (y0 + bh + 168) * s);
     ctx.restore();
   }
 
@@ -508,12 +581,20 @@
     ctx.fillStyle = 'rgba(3, 1, 9, 0.72)';
     ctx.fillRect(0, 0, vw, vh);
     ctx.restore();
-    drawCenterText([
-      { text: 'GAME OVER', w: 120, color: '#fb7185', glow: 44, gap: 130 },
-      { text: `SCORE ${st.sc}`, w: 64, color: '#22d3ee', glow: 30, gap: 80 },
-      { text: `BEST ${st.best}`, w: 36, color: '#94a3b8', weight: 700, gap: 90 },
-      { text: 'Press START on your phone (or Space) to play again', w: 32, color: '#cbd5e1', weight: 600 },
-    ]);
+    if (st.mode === 2) {
+      drawCenterText([
+        { text: `PLAYER ${st.win || 1} WINS!`, w: 110, color: '#22d3ee', glow: 44, gap: 120 },
+        { text: `P1 ${st.sc}  —  P2 ${st.sc2}`, w: 60, color: '#e879f9', glow: 30, gap: 90 },
+        { text: 'Press START on a phone to play again', w: 32, color: '#cbd5e1', weight: 600 },
+      ]);
+    } else {
+      drawCenterText([
+        { text: 'GAME OVER', w: 120, color: '#fb7185', glow: 44, gap: 130 },
+        { text: `SCORE ${st.sc}`, w: 64, color: '#22d3ee', glow: 30, gap: 80 },
+        { text: `BEST ${st.best}`, w: 36, color: '#94a3b8', weight: 700, gap: 90 },
+        { text: 'Press START on your phone (or Space) to play again', w: 32, color: '#cbd5e1', weight: 600 },
+      ]);
+    }
   }
 
   // ----- main loop -----
@@ -525,6 +606,8 @@
 
     const k = Math.min(1, dt * 20);
     cur.p += (st.p - cur.p) * k;
+    cur.p1 += ((st.p1 == null ? 0.5 : st.p1) - cur.p1) * k;
+    cur.p2 += ((st.p2 == null ? 0.5 : st.p2) - cur.p2) * k;
     if (st.b) {
       cur.bx += (st.b[0] - cur.bx) * k;
       cur.by += (st.b[1] - cur.by) * k;
@@ -560,8 +643,11 @@
     drawWalls();
     drawParticles(dt);
     drawBall();
-    drawLandingMarker(t);
-    if (st.st !== 'lobby') drawPaddle();
+    if (st.mode !== 2) drawLandingMarker(t);
+    if (st.st !== 'lobby') {
+      if (st.mode === 2) drawSidePaddles();
+      else drawPaddle();
+    }
     drawPopups(dt);
     ctx.restore();
 

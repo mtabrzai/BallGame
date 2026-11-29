@@ -260,3 +260,17 @@ body.tv #newroom {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ---------- 2-player mode: vertical track on the remote ---------- */
+
+#track.vertical {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 46vh;
+  min-height: 200px;
+}
+
+#track.vertical #paddle-ind {
+  width: 62%;
+  height: 26px;
+}

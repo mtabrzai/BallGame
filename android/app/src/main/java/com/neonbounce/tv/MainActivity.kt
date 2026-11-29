@@ -43,17 +43,23 @@ class MainActivity : AppCompatActivity() {
     private var sensorManager: SensorManager? = null
     private var lastTiltMs = 0L
     private var tiltX = 0f
+    private var tiltZ = 0f
+    private var controlAxis = "horizontal" // "horizontal" = 1P left/right, "vertical" = 2P up/down
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val tiltListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
             if (tvMode || e.sensor.type != Sensor.TYPE_ACCELEROMETER) return
             tiltX = tiltX * 0.8f + e.values[0] * 0.2f
+            tiltZ = tiltZ * 0.8f + e.values[2] * 0.2f
             val now = System.currentTimeMillis()
             if (now - lastTiltMs < 33) return
             lastTiltMs = now
+            // gamma = left/right tilt (1P), beta = forward/back tilt (2P up/down)
             val gamma = Math.toDegrees(Math.asin((tiltX / 9.81f).toDouble().coerceIn(-1.0, 1.0)))
-            val g = if (Math.abs(gamma) < 1.0) 0.0 else gamma
+            val beta = Math.toDegrees(Math.asin((tiltZ / 9.81f).toDouble().coerceIn(-1.0, 1.0)))
+            val angle = if (controlAxis == "vertical") beta else gamma
+            val g = if (Math.abs(angle) < 1.0) 0.0 else angle
             val js = String.format(Locale.US, "%.2f", g)
             mainHandler.post {
                 webView.evaluateJavascript("window.__nbTilt && window.__nbTilt($js)", null)
@@ -108,6 +114,11 @@ class MainActivity : AppCompatActivity() {
             @JavascriptInterface
             fun tiltSupported(): Boolean {
                 return !tvMode && sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+            }
+
+            @JavascriptInterface
+            fun setControlAxis(axis: String) {
+                controlAxis = axis
             }
         }, "Android")
         webView.webViewClient = object : WebViewClient() {

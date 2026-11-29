@@ -31,6 +31,10 @@
     <div id="track"><div id="paddle-ind"></div></div>
     <div id="remote-status">Waiting for the game…</div>
     <div class="controls">
+      <div class="move-row" id="mode-row">
+        <button id="mode1-btn" class="btn secondary">1 PLAYER</button>
+        <button id="mode2-btn" class="btn secondary">2 PLAYERS</button>
+      </div>
       <button id="start-btn" class="btn">START</button>
       <div class="move-row">
         <button id="left-btn" class="btn secondary">◀ LEFT</button>
@@ -38,7 +42,8 @@
       </div>
       <button id="tilt-btn" class="btn secondary">Enable tilt control</button>
       <p class="hint">Hold ◀ ▶ to move the plate, drag on the track, or enable tilt — keep it under the ball.<br>
-      Ball off the bottom = out.</p>
+      In 2-player mode your plate is on your side (P1 left, P2 right) and moves up/down.<br>
+      Ball off the bottom = out (1P) / past your side = out (2P).</p>
     </div>
   </div>
 
