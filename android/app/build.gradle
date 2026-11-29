@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.neonbounce.tv'
+    compileSdk 34
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // One project builds BOTH APKs:
+    //   tv     -> Fire TV display app (com.neonbounce.tv): self-contained, runs the
+    //             game server in-process (MiniServer) and serves the bundled web app
+    //   remote -> phone remote app  (com.neonbounce.remote): discovers the TV over
+    //             UDP and loads its /remote page
+    flavorDimensions 'ui'
+    productFlavors {
+        tv {
+            dimension 'ui'
+            applicationId 'com.neonbounce.tv'
+            resValue 'string', 'app_name', 'Neon Bounce'
+            resValue 'string', 'default_url', ''
+            resValue 'bool', 'tv_mode', 'true'
+            resValue 'string', 'connect_hint', 'The game runs on this TV itself (no separate server needed). It shows a 4-letter room code — enter it in the NB Remote app on your phone to pair over Wi-Fi.'
+        }
+        remote {
+            dimension 'ui'
+            applicationId 'com.neonbounce.remote'
+            resValue 'string', 'app_name', 'NB Remote'
+            resValue 'string', 'default_url', ''
+            resValue 'bool', 'tv_mode', 'false'
+            resValue 'string', 'connect_hint', 'Phone remote for the Fire TV game. Tap FIND TV to auto-discover the TV on this Wi-Fi, or enter its address (IP:8080), then CONNECT and enter the 4-letter room code shown on the TV.'
+        }
+    }
+
+    // Bundle the web app (repo-root public/) into the TV flavor's assets as web/
+    sourceSets {
+        tv {
+            assets.srcDirs += layout.buildDirectory.dir('webassets').get().asFile
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+tasks.register('copyWebAssets', Copy) {
+    from rootProject.file('../public')
+    into layout.buildDirectory.dir('webassets/web')
+}
+preBuild.dependsOn 'copyWebAssets'
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core-ktx:1.12.0'
+}

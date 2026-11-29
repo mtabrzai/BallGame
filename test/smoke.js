@@ -159,6 +159,66 @@ async function main() {
     clearInterval(auto);
     display.close();
     remote.close();
+
+    // ---- 2-player mode ----
+    const d2 = new Client();
+    await d2.opened;
+    d2.send({ t: 'hello', role: 'display', room: '' });
+    await waitFor(() => d2.welcome, 3000, '2p display welcome');
+    const code2 = d2.welcome.room;
+
+    const r1 = new Client();
+    await r1.opened;
+    r1.send({ t: 'hello', role: 'remote', room: code2 });
+    await waitFor(() => r1.welcome, 3000, 'p1 welcome');
+    const r2 = new Client();
+    await r2.opened;
+    r2.send({ t: 'hello', role: 'remote', room: code2 });
+    await waitFor(() => r2.welcome, 3000, 'p2 welcome');
+    check('two remotes get player slots 1 and 2', r1.welcome.you === 1 && r2.welcome.you === 2);
+
+    r1.send({ t: 'm', m: 2 });
+    const modeSet = await waitFor(() => {
+      const s = d2.lastState();
+      return s && s.mode === 2;
+    }, 2000, 'mode=2');
+    check('mode switches to 2 players', modeSet);
+    const has2pFields = await waitFor(() => {
+      const s = d2.lastState();
+      return s && typeof s.p1 === 'number' && typeof s.p2 === 'number' && typeof s.sc2 === 'number' && typeof s.lv2 === 'number';
+    }, 2000, '2p state fields');
+    check('state carries p1/p2/sc2/lv2 in 2P', has2pFields);
+
+    r1.send({ t: 'a', a: 'start' });
+    const playing2 = await waitFor(() => d2.lastState() && d2.lastState().st === 'play', 4000, '2p play');
+    check('2P game enters play phase', playing2);
+
+    r2.send({ t: 'i', x: 0.1 });
+    const p2moved = await waitFor(() => {
+      const s = d2.lastState();
+      return s && s.p2 < 0.3;
+    }, 2000, 'p2 moved');
+    check('player 2 paddle moves on its own input', p2moved);
+
+    // autopilot both players: keep each side paddle at the ball's height
+    const auto2 = setInterval(() => {
+      const s = r1.lastState();
+      if (s && s.b) {
+        r1.send({ t: 'i', x: s.b[1] / 1080 });
+        r2.send({ t: 'i', x: s.b[1] / 1080 });
+      }
+    }, 33);
+    const hit2 = await waitFor(() => r1.events.some((e) => e.k === 'paddle' && e.pl === 1), 15000, '2p paddle hit');
+    check('2P: ball bounces off the left (P1) side paddle', hit2);
+    const scored2 = await waitFor(() => {
+      const s = d2.lastState();
+      return s && s.sc > 0;
+    }, 3000, '2p score');
+    check('2P: P1 score increases after side hit', scored2);
+    clearInterval(auto2);
+    d2.close();
+    r1.close();
+    r2.close();
   } finally {
     server.kill('SIGTERM');
   }

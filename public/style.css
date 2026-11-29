@@ -7,6 +7,10 @@
 
 * { box-sizing: border-box; }
 
+/* the hidden attribute must always win over class-based display rules
+   (e.g. #status uses display:flex and would otherwise cover the screen) */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -25,7 +29,10 @@ body.tv canvas#game {
 
 #status {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,7 +48,7 @@ body.tv canvas#game {
 /* ---------- mobile remote ---------- */
 
 body.remote {
-  height: 100dvh;
+  height: 100vh;
   touch-action: none;
   overscroll-behavior: none;
   user-select: none;
@@ -61,13 +68,16 @@ body.remote {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
   padding: 24px;
 }
+
+/* margin fallback for engines without flex gap */
+.screen > * + * { margin-top: 18px; }
 
 .screen[hidden] { display: none; }
 
 .logo {
+  font-size: 9vw;
   font-size: clamp(40px, 9vw, 64px);
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -150,6 +160,7 @@ body.remote {
 }
 
 #hud .room { color: #94a3b8; font-size: 14px; letter-spacing: 0.25em; }
+#hud .lvl { font-size: 22px; color: var(--magenta); text-shadow: 0 0 12px rgba(232, 121, 249, 0.6); }
 #hud .score { font-size: 40px; color: var(--cyan); text-shadow: 0 0 14px rgba(34, 211, 238, 0.6); }
 #hud .lives { font-size: 22px; color: #fb7185; letter-spacing: 0.1em; }
 
@@ -202,14 +213,64 @@ body.remote {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   align-items: center;
   padding-bottom: 10px;
 }
+
+.controls > * + * { margin-top: 12px; }
 
 .hint {
   margin: 0;
   font-size: 13px;
   color: #64748b;
   text-align: center;
+}
+
+/* ---------- TV lobby: new room code button ---------- */
+
+body.tv #newroom {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  padding: 12px 22px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #05010f;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.7);
+  cursor: pointer;
+}
+
+/* ---------- hold left/right buttons ---------- */
+
+.move-row {
+  display: flex;
+  width: 100%;
+}
+
+.move-row .btn {
+  flex: 1;
+  padding: 18px 10px;
+  font-size: 24px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- 2-player mode: vertical track on the remote ---------- */
+
+#track.vertical {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 46vh;
+  min-height: 200px;
+}
+
+#track.vertical #paddle-ind {
+  width: 62%;
+  height: 26px;
 }

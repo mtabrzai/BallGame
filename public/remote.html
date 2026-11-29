@@ -23,6 +23,7 @@
   <div id="play-screen" class="screen" hidden>
     <div id="hud">
       <span class="room" id="r-room">····</span>
+      <span class="lvl" id="r-lvl">L1</span>
       <span class="score" id="r-score">0</span>
       <span class="lives" id="r-lives">♥♥♥</span>
     </div>
@@ -30,10 +31,19 @@
     <div id="track"><div id="paddle-ind"></div></div>
     <div id="remote-status">Waiting for the game…</div>
     <div class="controls">
+      <div class="move-row" id="mode-row">
+        <button id="mode1-btn" class="btn secondary">1 PLAYER</button>
+        <button id="mode2-btn" class="btn secondary">2 PLAYERS</button>
+      </div>
       <button id="start-btn" class="btn">START</button>
+      <div class="move-row">
+        <button id="left-btn" class="btn secondary">◀ LEFT</button>
+        <button id="right-btn" class="btn secondary">RIGHT ▶</button>
+      </div>
       <button id="tilt-btn" class="btn secondary">Enable tilt control</button>
-      <p class="hint">Drag on the track to move the plate — keep it under the ball.<br>
-      You can also enable tilt control. Ball off the bottom = out.</p>
+      <p class="hint">Hold ◀ ▶, drag the track, or tilt the phone (portrait or landscape) — keep the plate under the ball.<br>
+      1P: tilt left/right. 2P: your plate is on your side (P1 left, P2 right), tilt forward/back to move up/down.<br>
+      Ball off the bottom = out (1P) / past your side = out (2P).</p>
     </div>
   </div>
 
