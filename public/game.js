@@ -162,18 +162,18 @@
     if (m.k === 'paddle') {
       const hue = 190 + Math.min(m.cb || 1, 20) * 9;
       burst(x, y, 30, `hsl(${hue} 100% 65%)`);
-      shake = Math.min(shake + 5, 12);
+      shake = Math.min(shake + 2, 6);
       squash = 1;
       popup(x, PADDLE_Y - 70, `+${m.pts}`, `hsl(${hue} 100% 70%)`);
       beep(280 + Math.min(m.cb || 1, 24) * 28, 0.09, 'square', 0.12, 140);
       if (navigator.vibrate) { /* TV: no-op */ }
     } else if (m.k === 'wall' || m.k === 'top') {
       burst(x, y, 12, '#67e8f9');
-      shake = Math.min(shake + 2, 8);
+      shake = Math.min(shake + 1, 4);
       beep(196, 0.06, 'triangle', 0.1, -50);
     } else if (m.k === 'life') {
       flash = 0.55;
-      shake = 22;
+      shake = 8;
       popup(W / 2, H / 2 - 100, 'MISS!', '#fb7185');
       beep(130, 0.4, 'sawtooth', 0.16, -80);
     } else if (m.k === 'over') {
@@ -505,7 +505,7 @@
 
     ctx.save();
     if (shake > 0) {
-      const m = shake * view.s * 0.6;
+      const m = shake * view.s * 0.3;
       ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
     drawWalls();
