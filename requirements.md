@@ -64,8 +64,8 @@ on a **mobile phone**, and both connect to each other **over Wi-Fi**.
 
 - Web apps + server + tests: implemented and verified (`test/smoke.js`, 18/18).
 - APKs: wrapper source in `android/` (flavors `tv` + `remote`, one build
-  produces both APKs). The `.apk` binaries must be compiled on a machine with
-  Android Studio — the build sandbox has no Java/Android SDK.
+  produces both APKs). Signed prebuilt APKs (`neon-bounce-tv.apk` for Fire TV,
+  `neon-bounce-remote.apk` for the phone) are attached to the v1.0.0 release.
 
 ## How to run (web)
 
