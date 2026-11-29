@@ -61,7 +61,7 @@ public class MiniServer {
     private static final int PADDLE_H = 28;
     private static final int PADDLE_Y = H - 100;
     private static final int PWT = 28; // paddle thickness in 2-player (side) mode
-    private static final int BALL_R = 16;
+    private static final int BALL_R = 22;
     private static final long TICK_MS = 1000 / 60;
     private static final long ROOM_TTL_MS = 5 * 60 * 1000;
     private static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

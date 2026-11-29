@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import android.view.Surface
+import android.view.WindowManager
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -42,24 +44,59 @@ class MainActivity : AppCompatActivity() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var sensorManager: SensorManager? = null
     private var lastTiltMs = 0L
-    private var tiltX = 0f
-    private var tiltZ = 0f
+    private val accel = FloatArray(3)
+    private val rotVec = FloatArray(3)
+    private var hasAccel = false
+    private var hasRot = false
+    private var tiltFiltered = 0.0
     private var controlAxis = "horizontal" // "horizontal" = 1P left/right, "vertical" = 2P up/down
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    // Tilt is computed in SCREEN space (rotation matrix remapped by the current
+    // display rotation), so tilting the phone left/right moves the bar left/right
+    // whether the phone is held portrait or landscape.
     private val tiltListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
-            if (tvMode || e.sensor.type != Sensor.TYPE_ACCELEROMETER) return
-            tiltX = tiltX * 0.8f + e.values[0] * 0.2f
-            tiltZ = tiltZ * 0.8f + e.values[2] * 0.2f
+            if (tvMode) return
+            when (e.sensor.type) {
+                Sensor.TYPE_ACCELEROMETER -> {
+                    System.arraycopy(e.values, 0, accel, 0, 3)
+                    hasAccel = true
+                }
+                Sensor.TYPE_ROTATION_VECTOR -> {
+                    val n = minOf(3, e.values.size)
+                    System.arraycopy(e.values, 0, rotVec, 0, n)
+                    hasRot = true
+                }
+            }
+            if (!hasAccel || !hasRot) return
             val now = System.currentTimeMillis()
             if (now - lastTiltMs < 33) return
             lastTiltMs = now
-            // gamma = left/right tilt (1P), beta = forward/back tilt (2P up/down)
-            val gamma = Math.toDegrees(Math.asin((tiltX / 9.81f).toDouble().coerceIn(-1.0, 1.0)))
-            val beta = Math.toDegrees(Math.asin((tiltZ / 9.81f).toDouble().coerceIn(-1.0, 1.0)))
-            val angle = if (controlAxis == "vertical") beta else gamma
-            val g = if (Math.abs(angle) < 1.0) 0.0 else angle
+
+            val r = FloatArray(9)
+            SensorManager.getRotationMatrixFromVector(r, rotVec)
+            val r2 = FloatArray(9)
+            val rotation = (getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation
+            when (rotation) {
+                Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, r2)
+                Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, r2)
+                Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, r2)
+                else -> System.arraycopy(r, 0, r2, 0, 9)
+            }
+            // specific force in screen coordinates (x = screen right, y = screen top, z = out of screen)
+            val fx = r2[0] * accel[0] + r2[1] * accel[1] + r2[2] * accel[2]
+            val fy = r2[3] * accel[0] + r2[4] * accel[1] + r2[5] * accel[2]
+            val fz = r2[6] * accel[0] + r2[7] * accel[1] + r2[8] * accel[2]
+            val angle = if (controlAxis == "vertical") {
+                // 2P: tilt top edge away/down -> positive
+                Math.toDegrees(Math.atan2(-fz.toDouble(), Math.hypot(fx.toDouble(), fy.toDouble())))
+            } else {
+                // 1P: tilt right edge down -> positive (bar moves right)
+                Math.toDegrees(Math.atan2(-fx.toDouble(), Math.hypot(fy.toDouble(), fz.toDouble())))
+            }
+            tiltFiltered = tiltFiltered * 0.8 + angle * 0.2
+            val g = if (Math.abs(tiltFiltered) < 1.0) 0.0 else tiltFiltered
             val js = String.format(Locale.US, "%.2f", g)
             mainHandler.post {
                 webView.evaluateJavascript("window.__nbTilt && window.__nbTilt($js)", null)
@@ -314,6 +351,14 @@ class MainActivity : AppCompatActivity() {
         if (!tvMode) {
             sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
                 sensorManager?.registerListener(tiltListener, it, SensorManager.SENSOR_DELAY_GAME)
+            }
+            val rv = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            if (rv != null) {
+                sensorManager?.registerListener(tiltListener, rv, SensorManager.SENSOR_DELAY_GAME)
+            } else {
+                // no rotation-vector sensor: zero quaternion -> identity matrix (portrait behaviour)
+                rotVec[0] = 0f; rotVec[1] = 0f; rotVec[2] = 0f
+                hasRot = true
             }
         }
         webView.onResume()

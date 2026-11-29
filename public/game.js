@@ -11,7 +11,7 @@
   const PADDLE_W = 280;
   const PADDLE_H = 28;
   const PADDLE_Y = H - 100;
-  const BALL_R = 16;
+  const BALL_R = 22;
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
