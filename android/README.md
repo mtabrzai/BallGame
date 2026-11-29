@@ -13,9 +13,8 @@ The server URL is **not hardcoded**: on first launch (or if the page fails to
 load, or via the remote's MENU button) the app asks for the server address and
 remembers it. So build once, then just type the server IP on the device.
 
-> Prebuilt signed APKs (built from this source) are attached to the
-> [v1.0.0 APK release](https://github.com/mtabrzai/BallGame/releases) —
-> `neon-bounce-tv.apk` (Fire TV) and `neon-bounce-remote.apk` (phone).
+> Prebuilt signed APKs (built from this source) are in [`apk/`](../apk) —
+> `apk/neon-bounce-tv.apk` (Fire TV) and `apk/neon-bounce-remote.apk` (phone).
 
 ## Build (on any PC/Mac with Android Studio, free)
 
