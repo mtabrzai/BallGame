@@ -167,6 +167,23 @@
     }
   });
 
+  // ----- native (APK) tilt injection -----
+  // The Android wrapper feeds accelerometer-derived gamma (degrees) here via
+  // window.__nbTilt(gamma). Needed because deviceorientation is blocked on
+  // insecure http origins in Android WebView; the native sensor has no such limit.
+  window.__nbTilt = function (gammaDeg) {
+    if (!tiltOn || typeof gammaDeg !== 'number' || !isFinite(gammaDeg)) return;
+    sendInput(0.5 + clamp(gammaDeg, -45, 45) / 60);
+  };
+  if (window.Android && typeof Android.tiltSupported === 'function') {
+    try {
+      if (Android.tiltSupported()) {
+        tiltOn = true;
+        tiltBtn.textContent = 'Tilt control: ON';
+      }
+    } catch (e) { /* not running inside the APK */ }
+  }
+
   // ----- start / restart -----
   startBtn.addEventListener('click', () => {
     send({ t: 'a', a: st.st === 'lobby' || st.st === 'over' ? 'start' : 'restart' });

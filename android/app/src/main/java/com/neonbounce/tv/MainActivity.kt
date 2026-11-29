@@ -2,8 +2,14 @@ package com.neonbounce.tv
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -17,6 +23,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import java.util.Locale
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
@@ -33,6 +40,28 @@ class MainActivity : AppCompatActivity() {
     private val tvMode by lazy { resources.getBoolean(R.bool.tv_mode) }
     private var server: MiniServer? = null
     private var multicastLock: WifiManager.MulticastLock? = null
+    private var sensorManager: SensorManager? = null
+    private var lastTiltMs = 0L
+    private var tiltX = 0f
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val tiltListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            if (tvMode || e.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+            tiltX = tiltX * 0.8f + e.values[0] * 0.2f
+            val now = System.currentTimeMillis()
+            if (now - lastTiltMs < 33) return
+            lastTiltMs = now
+            val gamma = Math.toDegrees(Math.asin((tiltX / 9.81f).toDouble().coerceIn(-1.0, 1.0)))
+            val g = if (Math.abs(gamma) < 2.0) 0.0 else gamma
+            val js = String.format(Locale.US, "%.2f", g)
+            mainHandler.post {
+                webView.evaluateJavascript("window.__nbTilt && window.__nbTilt($js)", null)
+            }
+        }
+
+        override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+    }
 
     private fun assetSource() = MiniServer.AssetSource { path ->
         assets.open("web$path").use { it.readBytes() }
@@ -69,10 +98,16 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = false
             allowContentAccess = false
         }
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         webView.addJavascriptInterface(object {
             @JavascriptInterface
             fun changeServer() {
                 runOnUiThread { showConnectScreen(null) }
+            }
+
+            @JavascriptInterface
+            fun tiltSupported(): Boolean {
+                return !tvMode && sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
             }
         }, "Android")
         webView.webViewClient = object : WebViewClient() {
@@ -259,11 +294,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (!tvMode) sensorManager?.unregisterListener(tiltListener)
         webView.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        if (!tvMode) {
+            sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+                sensorManager?.registerListener(tiltListener, it, SensorManager.SENSOR_DELAY_GAME)
+            }
+        }
         webView.onResume()
     }
 

@@ -392,15 +392,62 @@
   }
 
   function drawLobby(t) {
+    const { s, ox, oy } = view;
+    const cx = ox + W * s / 2;
     const pulse = 0.75 + 0.25 * Math.sin(t * 3);
-    drawCenterText([
-      { text: 'NEON BOUNCE', w: 110, color: '#e879f9', glow: 40, gap: 150 },
-      { text: 'ROOM CODE', w: 40, color: '#94a3b8', weight: 700, gap: 110, alpha: 0.9 },
-      { text: roomCode || '····', w: 190, color: '#22d3ee', glow: 60, gap: 120, alpha: pulse },
-      { text: `On your phone open  ${location.host}/remote  and enter the code`, w: 34, color: '#cbd5e1', weight: 600, gap: 80, alpha: 0.95 },
-      { text: 'Press NEW CODE (bottom right) for a fresh room code', w: 26, color: '#64748b', weight: 600, gap: 60, alpha: 0.7 },
-      { text: 'Press START on your phone to play', w: 30, color: '#64748b', weight: 600, gap: 60, alpha: 0.6 + 0.4 * Math.sin(t * 4) },
-    ]);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${130 * s}px system-ui, sans-serif`;
+    ctx.shadowBlur = 50 * s;
+    ctx.shadowColor = '#e879f9';
+    ctx.fillStyle = '#e879f9';
+    ctx.fillText('NEON BOUNCE', cx, oy + H * s * 0.20);
+    ctx.shadowBlur = 0;
+    ctx.font = `700 ${38 * s}px system-ui, sans-serif`;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('R O O M   C O D E', cx, oy + H * s * 0.30);
+    ctx.restore();
+
+    const code = roomCode || '····';
+    const bw = 180, bh = 230, gap = 34;
+    const totalW = code.length * bw + (code.length - 1) * gap;
+    const x0 = (W - totalW) / 2;
+    const y0 = H * 0.36;
+    for (let i = 0; i < code.length; i++) {
+      const bx = x0 + i * (bw + gap);
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.shadowBlur = 36 * s;
+      ctx.shadowColor = '#22d3ee';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 6 * s;
+      rr(ox + bx * s, oy + y0 * s, bw * s, bh * s, 26 * s);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.10)';
+      rr(ox + bx * s, oy + y0 * s, bw * s, bh * s, 26 * s);
+      ctx.fill();
+      ctx.font = `900 ${160 * s}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.fillStyle = '#a5f3fc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code[i], ox + (bx + bw / 2) * s, oy + (y0 + bh / 2) * s + 8 * s);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `600 ${34 * s}px system-ui, sans-serif`;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.globalAlpha = 0.95;
+    ctx.fillText(`On your phone open  ${location.host}/remote  and enter the code`, cx, oy + (y0 + bh + 80) * s);
+    ctx.font = `600 ${30 * s}px system-ui, sans-serif`;
+    ctx.fillStyle = '#64748b';
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
+    ctx.fillText('Press START on your phone to play  ·  NEW CODE (bottom right) for a fresh code', cx, oy + (y0 + bh + 132) * s);
+    ctx.restore();
   }
 
   function drawGameOver() {
