@@ -1,6 +1,8 @@
 package com.neonbounce.tv
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -15,6 +17,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
 
@@ -22,9 +25,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var connectScreen: LinearLayout
     private lateinit var serverInput: EditText
     private lateinit var connectBtn: Button
+    private lateinit var findBtn: Button
+    private lateinit var discoveryStatus: TextView
     private lateinit var connectError: TextView
     private lateinit var connectLoading: TextView
     private val prefs by lazy { getSharedPreferences("neonbounce", MODE_PRIVATE) }
+    private val tvMode by lazy { resources.getBoolean(R.bool.tv_mode) }
+    private var server: MiniServer? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
+
+    private fun assetSource() = MiniServer.AssetSource { path ->
+        assets.open("web$path").use { it.readBytes() }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,8 +55,12 @@ class MainActivity : AppCompatActivity() {
         connectScreen = findViewById(R.id.connect_screen)
         serverInput = findViewById(R.id.server_input)
         connectBtn = findViewById(R.id.connect_btn)
+        findBtn = findViewById(R.id.find_btn)
+        discoveryStatus = findViewById(R.id.discovery_status)
         connectError = findViewById(R.id.connect_error)
         connectLoading = findViewById(R.id.connect_loading)
+
+        findBtn.visibility = if (tvMode) View.GONE else View.VISIBLE
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -72,7 +88,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (request?.isForMainFrame == true) {
                     val msg = error?.description?.toString()
-                    showConnectScreen(msg ?: "Could not load the page. Check the server address and that both devices are on the same Wi-Fi.")
+                    showConnectScreen(msg ?: "Could not load the page. Check the address and that both devices are on the same Wi-Fi.")
                 }
             }
         }
@@ -92,32 +108,109 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        connectBtn.setOnClickListener { connect() }
+        connectBtn.setOnClickListener {
+            if (tvMode) startTvServer() else connectRemote()
+        }
         serverInput.setOnEditorActionListener { _, _, _ ->
-            connect()
+            if (tvMode) startTvServer() else connectRemote()
             true
         }
+        findBtn.setOnClickListener { findTv() }
 
-        val saved = intent.getStringExtra("url") ?: prefs.getString("url", null)
-        if (saved.isNullOrEmpty()) {
-            serverInput.setText(getString(R.string.default_url))
-            showConnectScreen(null)
+        if (tvMode) {
+            startTvServer()
         } else {
-            loadUrl(saved)
+            val saved = intent.getStringExtra("url") ?: prefs.getString("url", null)
+            if (!saved.isNullOrEmpty()) {
+                serverInput.setText(saved)
+            } else {
+                val d = getString(R.string.default_url)
+                if (d.isNotEmpty()) serverInput.setText(d)
+            }
+            showConnectScreen(null)
         }
     }
 
-    private fun connect() {
-        val raw = serverInput.text.toString().trim().removeSuffix("/")
-        if (raw.isEmpty()) {
-            showConnectScreen("Enter the server address, e.g. 192.168.1.10:8080")
+    // ---------- Fire TV mode: the game server runs inside this app ----------
+
+    private fun startTvServer() {
+        val existing = server
+        if (existing != null) {
+            loadUrl("http://127.0.0.1:${existing.port}/")
             return
         }
-        val url = if (raw.startsWith("http")) raw else "http://$raw"
-        prefs.edit().putString("url", url).apply()
-        connectError.text = ""
-        loadUrl(url)
+        connectLoading.visibility = View.VISIBLE
+        connectError.text = getString(R.string.starting_server)
+        thread {
+            try {
+                val s = MiniServer(assetSource())
+                val port = try {
+                    s.start(MiniServer.DEFAULT_HTTP_PORT)
+                } catch (e: java.net.BindException) {
+                    s.start(0)
+                }
+                server = s
+                runOnUiThread { loadUrl("http://127.0.0.1:$port/") }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    connectLoading.visibility = View.GONE
+                    showConnectScreen("Could not start the game server on this TV: ${e.message}. Tap CONNECT to retry.")
+                }
+            }
+        }
     }
+
+    // ---------- phone remote mode: discover the TV, then load its /remote page ----------
+
+    private fun connectRemote() {
+        var raw = serverInput.text.toString().trim().removeSuffix("/")
+        if (raw.isEmpty()) {
+            showConnectScreen("Tap FIND TV to discover the Fire TV, or enter its address (IP:8080).")
+            return
+        }
+        if (!raw.startsWith("http")) raw = "http://$raw"
+        if (!raw.contains("/remote")) raw = "$raw/remote"
+        prefs.edit().putString("url", raw).apply()
+        connectError.text = ""
+        loadUrl(raw)
+    }
+
+    private fun findTv() {
+        findBtn.isEnabled = false
+        discoveryStatus.text = getString(R.string.searching)
+        try {
+            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            val lock = wifi?.createMulticastLock("neonbounce-discovery")
+            lock?.setReferenceCounted(false)
+            lock?.acquire()
+            multicastLock = lock
+        } catch (e: Exception) {
+            multicastLock = null
+        }
+        thread {
+            val tvs = try {
+                Discovery.probe(1600)
+            } catch (e: Exception) {
+                emptyList()
+            } finally {
+                try {
+                    multicastLock?.let { if (it.isHeld) it.release() }
+                    multicastLock = null
+                } catch (e: Exception) { }
+            }
+            runOnUiThread {
+                findBtn.isEnabled = true
+                if (tvs.isEmpty()) {
+                    discoveryStatus.text = "No TV found on this Wi-Fi — enter the TV's address manually (IP:8080)."
+                } else {
+                    discoveryStatus.text = tvs.joinToString("\n") { it.toString() }
+                    serverInput.setText("${tvs[0].ip}:${tvs[0].port}")
+                }
+            }
+        }
+    }
+
+    // ---------- shared ----------
 
     private fun loadUrl(url: String) {
         connectScreen.visibility = View.GONE
@@ -128,8 +221,10 @@ class MainActivity : AppCompatActivity() {
     private fun showConnectScreen(message: String?) {
         connectLoading.visibility = View.GONE
         connectError.text = message ?: ""
-        val saved = prefs.getString("url", null)
-        if (!saved.isNullOrEmpty()) serverInput.setText(saved)
+        if (!tvMode) {
+            val saved = prefs.getString("url", null)
+            if (!saved.isNullOrEmpty()) serverInput.setText(saved)
+        }
         connectScreen.visibility = View.VISIBLE
         serverInput.requestFocus()
     }
@@ -173,6 +268,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        server?.stop()
         webView.destroy()
         super.onDestroy()
     }

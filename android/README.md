@@ -1,59 +1,53 @@
 # Building the two APKs (Fire TV + phone)
 
-The game itself is web-based (server + two web pages). These wrappers turn the
-web pages into real installable `.apk` files: one for the Fire TV, one for the
-phone remote. One Gradle project builds **both** via product flavors:
+The game is web-based, and the APKs are self-contained apps around it (same
+connection model as FireCric: **the Fire TV hosts the game, the phone connects
+directly to the TV over Wi-Fi — no laptop/server machine needed**). One Gradle
+project builds **both** via product flavors:
 
-| Flavor | applicationId | App name | Loads |
+| Flavor | applicationId | App name | What it does |
 |---|---|---|---|
-| `tv` | `com.neonbounce.tv` | Neon Bounce | `http://<server-ip>:8080/` (game screen) |
-| `remote` | `com.neonbounce.remote` | NB Remote | `http://<server-ip>:8080/remote` (controller) |
+| `tv` | `com.neonbounce.tv` | Neon Bounce | Runs the game server **in-process** (`MiniServer.java`: HTTP + WebSocket + 60 fps sim, a port of `server.js`/`wsmini.js`), serves the bundled web app from `assets/web/`, loads `http://127.0.0.1:8080/` in a WebView, and answers UDP discovery probes on port 8772 |
+| `remote` | `com.neonbounce.remote` | NB Remote | **FIND TV** button broadcasts a UDP discovery probe and lists TVs found on the Wi-Fi (or enter the TV's `IP:8080` manually), then loads `http://<tv-ip>:8080/remote` in a WebView |
 
-The server URL is **not hardcoded**: on first launch (or if the page fails to
-load, or via the remote's MENU button) the app asks for the server address and
-remembers it. So build once, then just type the server IP on the device.
+Pairing: the TV lobby shows a 4-letter **room code** (with a **NEW CODE**
+button); the phone remote page asks for that code and then streams input to
+the TV. Both apps also still work against a standalone `node server.js` host
+(browser flow in the repo root) — the web pages are unchanged.
 
 > Prebuilt signed APKs (built from this source) are in [`apk/`](../apk) —
 > `apk/neon-bounce-tv.apk` (Fire TV) and `apk/neon-bounce-remote.apk` (phone).
 
-## Build (on any PC/Mac with Android Studio, free)
+## Build (any machine with JDK 17 + Android SDK; Android Studio optional)
 
-1. Install **Android Studio** (it bundles the JDK + Android SDK).
-2. **File → Open** → select the `android/` folder of this repo. Let Gradle sync.
-3. Edit `app/build.gradle` → flavor `tv`/`remote` → `default_url` if you want a
-   different default (optional — the app asks at runtime anyway).
-4. **Build → Generate Signed Bundle / APK → APK**, create/select a keystore.
-5. In the variant list tick **both** `tvRelease` and `remoteRelease` → Finish.
-6. APKs land in:
-   - `app/build/outputs/apk/tv/release/app-tv-release.apk` — **Fire TV app**
-   - `app/build/outputs/apk/remote/release/app-remote-release.apk` — **phone remote app**
+```bash
+cd android
+# with a Gradle 8.x distribution and ANDROID_HOME set:
+gradle :app:assembleTvRelease :app:assembleRemoteRelease
+# the web app from ../public is copied into the tv flavor's assets automatically
+```
 
-## Install
+Or in Android Studio: **File → Open** → `android/`, then Build → APK, tick
+`tvRelease` + `remoteRelease`. Sign with your keystore (or `zipalign` +
+`apksigner` the unsigned outputs).
 
-**First launch / connecting over Wi-Fi:** each app opens on a **CONNECT screen** —
-enter the address of the machine running `node server.js` (e.g. `192.168.1.10:8080`)
-and tap **CONNECT**. The address is remembered. To change it later, press the
-Fire TV **MENU** button or tap the **⚙** button shown on the page. If the page
-cannot load, the CONNECT screen reappears with the error instead of closing.
-Pairing: the TV app shows a 4-letter **room code** (lobby); enter it in the
-**NB Remote** app on the phone (there is also a **NEW CODE** button on the TV
-lobby to regenerate it).
+## Install & play
 
 **Fire TV:** enable *Settings → My Fire TV → Developer options → ADB debugging*
-and *Apps from Unknown Sources*, then either:
-- `adb install app/build/outputs/apk/tv/release/app-tv-release.apk`, or
-- copy the APK to USB/cloud and install with a file manager app on the TV.
+and *Apps from Unknown Sources*, then `adb install apk/neon-bounce-tv.apk`
+(or sideload via file manager). The app appears on the Fire TV home screen
+(leanback banner), landscape, fullscreen, and **immediately shows the game
+lobby with a room code** — the server runs inside the app. D-pad arrows move
+the plate as a fallback; MENU / the ⚙ button reopens the CONNECT screen
+(retries the server if it failed to start).
 
-The app shows on the Fire TV home screen (leanback banner), landscape,
-fullscreen. The Fire TV remote D-pad sends arrow keys to the page (the game
-uses them as a fallback controller); MENU opens the server-URL dialog.
-
-**Phone:** `adb install .../app-remote-release.apk`, or transfer the file and
-tap it (allow "install unknown apps" for your file manager). Open **NB
-Remote**, enter the server address, then the 4-letter room code from the TV.
+**Phone:** `adb install apk/neon-bounce-remote.apk`, open **NB Remote** on the
+same Wi-Fi, tap **FIND TV** (or type the TV's `IP:8080`), **CONNECT**, enter
+the 4-letter room code from the TV, then **START**.
 
 ## Requirements at runtime
 
-- The `node server.js` host must be running and on the same Wi-Fi as both
-  devices (cleartext HTTP is allowed in the manifest for this).
-- `minSdk 24` covers Fire TV Stick (Fire OS 6+) and virtually all phones.
+- TV and phone on the same Wi-Fi (LAN only, by design — the room code is the
+  only pairing secret). Cleartext HTTP is allowed in the manifest for this.
+- `minSdk 24` covers Fire TV Stick (Fire OS 6+, incl. 6.7.1.1) and virtually
+  all phones; dex 037, signed v1+v2.

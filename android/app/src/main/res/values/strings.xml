@@ -1,7 +1,9 @@
 <resources>
-    <!-- app_name, default_url and connect_hint are provided per product flavor
-         (tv / remote) in app/build.gradle. The server URL can also be entered at
-         runtime and is stored in SharedPreferences. -->
+    <!-- app_name, default_url, connect_hint and tv_mode are provided per product
+         flavor (tv / remote) in app/build.gradle. -->
     <string name="connect">CONNECT</string>
     <string name="loading">Loading…</string>
+    <string name="find_tv">FIND TV ON WI-FI</string>
+    <string name="searching">Searching for the Fire TV…</string>
+    <string name="starting_server">Starting the game server on this TV…</string>
 </resources>
