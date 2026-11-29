@@ -1,5 +1,7 @@
 <resources>
-    <!-- app_name and default_url are provided per product flavor (tv / remote)
-         in app/build.gradle. The server URL can also be entered at runtime and
-         is stored in SharedPreferences. -->
+    <!-- app_name, default_url and connect_hint are provided per product flavor
+         (tv / remote) in app/build.gradle. The server URL can also be entered at
+         runtime and is stored in SharedPreferences. -->
+    <string name="connect">CONNECT</string>
+    <string name="loading">Loading…</string>
 </resources>

@@ -32,12 +32,14 @@ android {
             applicationId 'com.neonbounce.tv'
             resValue 'string', 'app_name', 'Neon Bounce'
             resValue 'string', 'default_url', 'http://192.168.1.10:8080/'
+            resValue 'string', 'connect_hint', 'Game screen for the Fire TV. Start the game server on your Wi-Fi (node server.js), enter its address, then CONNECT. The TV then shows a 4-letter room code — enter it in the NB Remote app on your phone to pair over Wi-Fi.'
         }
         remote {
             dimension 'ui'
             applicationId 'com.neonbounce.remote'
             resValue 'string', 'app_name', 'NB Remote'
             resValue 'string', 'default_url', 'http://192.168.1.10:8080/remote'
+            resValue 'string', 'connect_hint', 'Phone remote for the Fire TV game. On the same Wi-Fi, enter the game server address (the machine running node server.js), then CONNECT and enter the 4-letter room code shown on the TV.'
         }
     }
 

@@ -16,6 +16,15 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const statusEl = document.getElementById('status');
+  const newRoomBtn = document.getElementById('newroom');
+
+  function randomCode() {
+    const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+  }
+  newRoomBtn.addEventListener('click', () => {
+    location.search = '?room=' + randomCode();
+  });
 
   let vw = 0;
   let vh = 0;
@@ -388,6 +397,7 @@
       { text: 'ROOM CODE', w: 40, color: '#94a3b8', weight: 700, gap: 110, alpha: 0.9 },
       { text: roomCode || '····', w: 190, color: '#22d3ee', glow: 60, gap: 120, alpha: pulse },
       { text: `On your phone open  ${location.host}/remote  and enter the code`, w: 34, color: '#cbd5e1', weight: 600, gap: 80, alpha: 0.95 },
+      { text: 'Press NEW CODE (bottom right) for a fresh room code', w: 26, color: '#64748b', weight: 600, gap: 60, alpha: 0.7 },
       { text: 'Press START on your phone to play', w: 30, color: '#64748b', weight: 600, gap: 60, alpha: 0.6 + 0.4 * Math.sin(t * 4) },
     ]);
   }
@@ -455,7 +465,9 @@
 
     if (st.st === 'lobby') {
       drawLobby(t);
+      newRoomBtn.hidden = false;
     } else {
+      newRoomBtn.hidden = true;
       drawHud();
       if (st.st === 'serve' && st.cd > 0) {
         drawCenterText([{ text: st.cd > 0.7 ? 'READY' : 'GO!', w: 130, color: '#22d3ee', glow: 50, gap: 0 }]);

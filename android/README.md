@@ -30,6 +30,15 @@ remembers it. So build once, then just type the server IP on the device.
 
 ## Install
 
+**First launch / connecting over Wi-Fi:** each app opens on a **CONNECT screen** —
+enter the address of the machine running `node server.js` (e.g. `192.168.1.10:8080`)
+and tap **CONNECT**. The address is remembered. To change it later, press the
+Fire TV **MENU** button or tap the **⚙** button shown on the page. If the page
+cannot load, the CONNECT screen reappears with the error instead of closing.
+Pairing: the TV app shows a 4-letter **room code** (lobby); enter it in the
+**NB Remote** app on the phone (there is also a **NEW CODE** button on the TV
+lobby to regenerate it).
+
 **Fire TV:** enable *Settings → My Fire TV → Developer options → ADB debugging*
 and *Apps from Unknown Sources*, then either:
 - `adb install app/build/outputs/apk/tv/release/app-tv-release.apk`, or

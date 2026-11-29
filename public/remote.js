@@ -54,8 +54,12 @@
       onMsg(m);
     };
     ws.onclose = () => {
-      remoteStatus.textContent = 'Disconnected — reconnecting…';
-      setTimeout(() => { if (room) connect(room); }, 1200);
+      if (!room) {
+        connError.textContent = 'Could not reach the server. Check the address and that the phone and the server are on the same Wi-Fi.';
+      } else {
+        remoteStatus.textContent = 'Disconnected — reconnecting…';
+        setTimeout(() => { if (room) connect(room); }, 1200);
+      }
     };
     ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
   }
@@ -70,7 +74,9 @@
       history.replaceState(null, '', '/remote?room=' + room);
       sendInput(myX, true);
     } else if (m.t === 'err') {
-      connError.textContent = m.msg || 'Connection error';
+      const msg = m.msg || 'Connection error';
+      if (room) remoteStatus.textContent = msg;
+      else connError.textContent = msg;
     } else if (m.t === 's') {
       st = m;
       rScore.textContent = String(m.sc);

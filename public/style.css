@@ -213,3 +213,22 @@ body.remote {
   color: #64748b;
   text-align: center;
 }
+
+/* ---------- TV lobby: new room code button ---------- */
+
+body.tv #newroom {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  padding: 12px 22px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #05010f;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.7);
+  cursor: pointer;
+}
