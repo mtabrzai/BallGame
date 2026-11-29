@@ -27,11 +27,11 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // Difficulty levels: level 1 has a big paddle and a slow ball; each higher
 // level shrinks the paddle and speeds the ball up. Level up every 5 hits.
 const LEVELS = [
-  { paddleW: 350, baseSpeed: 540 },
-  { paddleW: 280, baseSpeed: 640 },
-  { paddleW: 224, baseSpeed: 740 },
-  { paddleW: 182, baseSpeed: 850 },
-  { paddleW: 140, baseSpeed: 980 },
+  { paddleW: 525, baseSpeed: 540 },
+  { paddleW: 420, baseSpeed: 640 },
+  { paddleW: 336, baseSpeed: 740 },
+  { paddleW: 273, baseSpeed: 850 },
+  { paddleW: 210, baseSpeed: 980 },
 ];
 const LEVEL_UP_EVERY = 5;
 
@@ -144,7 +144,7 @@ function launch(room) {
 }
 
 function step(room, dt) {
-  room.paddle += (clamp(room.target, 0, 1) - room.paddle) * Math.min(1, 16 * dt);
+  room.paddle += (clamp(room.target, 0, 1) - room.paddle) * Math.min(1, 24 * dt);
 
   if (room.status === 'serve') {
     room.countdown -= dt;

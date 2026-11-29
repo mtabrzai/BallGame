@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
             if (now - lastTiltMs < 33) return
             lastTiltMs = now
             val gamma = Math.toDegrees(Math.asin((tiltX / 9.81f).toDouble().coerceIn(-1.0, 1.0)))
-            val g = if (Math.abs(gamma) < 2.0) 0.0 else gamma
+            val g = if (Math.abs(gamma) < 1.0) 0.0 else gamma
             val js = String.format(Locale.US, "%.2f", g)
             mainHandler.post {
                 webView.evaluateJavascript("window.__nbTilt && window.__nbTilt($js)", null)

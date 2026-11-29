@@ -18,6 +18,9 @@ on a **mobile phone**, and both connect to each other **over Wi-Fi**.
 - FR-1.8 Scoring: points per plate hit with a **combo multiplier**; ball speeds
   up on each hit; **3 lives**; best score is remembered; game over after 3
   misses, restartable from the phone.
+- FR-1.10 **Difficulty levels**: level 1 starts with a big plate and a slow
+  ball; every 5 plate hits the level rises (max 5) — the plate shrinks and the
+  ball launches faster. Level is shown on the TV HUD and the phone remote.
 - FR-1.9 The Fire TV remote D-pad also works as a fallback controller
   (arrow keys move the plate, Space starts).
 

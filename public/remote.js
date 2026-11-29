@@ -152,7 +152,7 @@
       }
       window.addEventListener('deviceorientation', (e) => {
         if (!tiltOn || e.gamma == null) return;
-        sendInput(0.5 + clamp(e.gamma, -45, 45) / 60);
+        sendInput(0.5 + clamp(e.gamma, -25, 25) / 50);
       });
       tiltOn = true;
       tiltBtn.textContent = 'Tilt control: ON';
@@ -175,7 +175,7 @@
   // insecure http origins in Android WebView; the native sensor has no such limit.
   window.__nbTilt = function (gammaDeg) {
     if (!tiltOn || typeof gammaDeg !== 'number' || !isFinite(gammaDeg)) return;
-    sendInput(0.5 + clamp(gammaDeg, -45, 45) / 60);
+    sendInput(0.5 + clamp(gammaDeg, -25, 25) / 50);
   };
   if (window.Android && typeof Android.tiltSupported === 'function') {
     try {

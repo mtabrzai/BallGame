@@ -68,7 +68,7 @@ public class MiniServer {
     // Difficulty levels: level 1 = big paddle + slow ball; higher levels shrink
     // the paddle and speed the ball up. Level up every LEVEL_UP_EVERY hits.
     private static final int[][] LEVELS = {
-        {350, 540}, {280, 640}, {224, 740}, {182, 850}, {140, 980},
+        {525, 540}, {420, 640}, {336, 740}, {273, 850}, {210, 980},
     };
     private static final int LEVEL_UP_EVERY = 5;
 
@@ -536,7 +536,7 @@ public class MiniServer {
     }
 
     private void step(Room room, double dt) {
-        room.paddle += (clamp(room.target, 0, 1) - room.paddle) * Math.min(1, 16 * dt);
+        room.paddle += (clamp(room.target, 0, 1) - room.paddle) * Math.min(1, 24 * dt);
 
         if ("serve".equals(room.status)) {
             room.countdown -= dt;
